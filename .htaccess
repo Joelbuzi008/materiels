@@ -1,0 +1,90 @@
+# Sécurité Apache - INS Gestion des Machines
+
+# Activer le mod_rewrite
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    
+    # Forcer HTTPS (décommenter en production)
+    # RewriteCond %{HTTPS} off
+    # RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+    
+    # Empêcher l'accès direct aux fichiers PHP sensibles
+    RewriteRule ^config\.php$ - [F,L]
+    RewriteRule ^init_db\.php$ - [F,L]
+    RewriteRule ^test_diagnostic\.php$ - [F,L]
+    RewriteRule ^DOCUMENTATION_TECHNIQUE\.php$ - [F,L]
+</IfModule>
+
+# Désactiver la visualisation des répertoires
+Options -Indexes
+
+# Empêcher les attaques XSS
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
+    Header set X-Frame-Options "SAMEORIGIN"
+    Header set X-XSS-Protection "1; mode=block"
+    Header set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
+
+# Interdire l'accès direct aux fichiers de configuration
+<Files "config.php">
+    Deny from all
+</Files>
+
+<Files "init_db.php">
+    Deny from all
+</Files>
+
+<Files "test_diagnostic.php">
+    Deny from all
+</Files>
+
+# Interdire l'accès aux fichiers de documentation
+<Files "README.md">
+    Deny from all
+</Files>
+
+<Files "GUIDE_DEMARRAGE.md">
+    Deny from all
+</Files>
+
+<Files "ERREUR_500_SOLUTION.md">
+    Deny from all
+</Files>
+
+<Files "DOCUMENTATION_TECHNIQUE.php">
+    Deny from all
+</Files>
+
+# Empêcher le téléchargement de fichiers sensibles
+<FilesMatch "\.(db|sql|bak|backup)$">
+    Deny from all
+</FilesMatch>
+
+# Configurer les en-têtes de cache pour les fichiers statiques
+<FilesMatch "\.(jpg|jpeg|png|gif|ico|css|js)$">
+    <IfModule mod_expires.c>
+        ExpiresActive On
+        ExpiresDefault "access plus 1 month"
+    </IfModule>
+    <IfModule mod_headers.c>
+        Header append Cache-Control "public, max-age=2592000"
+    </IfModule>
+</FilesMatch>
+
+# Désactiver le cache pour les pages PHP dynamiques
+<FilesMatch "\.php$">
+    <IfModule mod_headers.c>
+        Header set Cache-Control "no-cache, no-store, must-revalidate"
+        Header set Pragma "no-cache"
+        Header set Expires "0"
+    </IfModule>
+</FilesMatch>
+
+# Sécurité des cookies
+<IfModule mod_php8.c>
+    php_flag session.httponly on
+    php_flag session.use_only_cookies on
+    php_value upload_max_filesize 50M
+    php_value post_max_size 50M
+</IfModule>
